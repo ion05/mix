@@ -26,6 +26,17 @@ final class TapRoute {
         return abs(to - from) <= step ? to : (to > from ? from + step : from - step)
     }
 
+    /// How long an app must stay silent before its route lets go of the output
+    /// device. Short pauses between tracks keep the route; a real stop frees it.
+    static let idleGraceSeconds: TimeInterval = 3
+
+    /// Whether a route that has been silent since `idleSince` should now
+    /// release the device.
+    static func shouldRelease(idleSince: Date?, now: Date, grace: TimeInterval = idleGraceSeconds) -> Bool {
+        guard let idleSince else { return false }
+        return now.timeIntervalSince(idleSince) >= grace
+    }
+
     static func gain(volume: Float, muted: Bool, duck: Float) -> Float {
         muted ? 0 : volume * duck
     }
@@ -41,6 +52,9 @@ final class TapRoute {
     /// Where the app was already playing, for a route that exists only to duck
     /// it; the replay goes there instead of the system output.
     var duckUID: String?
+    /// When the app last stopped producing audio while this route held the
+    /// output open. Nil while it plays.
+    var idleSince: Date?
     private(set) var assignedUID: String?
     private(set) var isActive = false
     private(set) var error: String?

@@ -15,6 +15,8 @@ final class AudioEngine: @unchecked Sendable {
     private var listeners: [(AudioObjectID, AudioObjectPropertySelector, AudioObjectPropertyListenerBlock)] = []
     private var deviceListeners: [(AudioObjectID, AudioObjectPropertySelector, AudioObjectPropertyListenerBlock)] = []
     private var watchedDevices: Set<AudioObjectID> = []
+    private var processListeners: [(AudioObjectID, AudioObjectPropertySelector, AudioObjectPropertyListenerBlock)] = []
+    private var watchedProcesses: Set<AudioObjectID> = []
     private var lastSnapshot = MixerSnapshot.empty
     private var isShutDown = false
     /// Device UIDs seen on the last refresh. Nil until the first one, so the
@@ -215,6 +217,9 @@ final class AudioEngine: @unchecked Sendable {
             }
         }
         syncDeviceWatches(watchIDs)
+        // Know the moment a routed app starts or stops playing, so an idle
+        // route is rebuilt before the app's unmuted audio can leak out.
+        syncProcessWatches(Set(routes.keys.flatMap { grouped[$0] ?? [] }.map(\.objectID)))
 
         let tapDenied = routes.values.contains { $0.error == "Could not route audio" }
         lastSnapshot = MixerSnapshot(
@@ -282,6 +287,20 @@ final class AudioEngine: @unchecked Sendable {
         let sampleRate = DeviceCatalog.device(uid: preferred).map(DeviceCatalog.sampleRate) ?? 0
         if !route.needsAudio {
             route.teardown()
+            return
+        }
+        // A tap plus aggregate device keeps the output device running, and a
+        // Bluetooth headset that sees a live stream from this Mac will not hand
+        // over to the phone. Once the app has been silent for a moment, let the
+        // device go; the next time it plays it is routed again.
+        if route.duckHold || processes.contains(where: \.isPlayingOutput) {
+            route.idleSince = nil
+        } else {
+            let now = Date()
+            if route.idleSince == nil { route.idleSince = now }
+            if route.isActive, TapRoute.shouldRelease(idleSince: route.idleSince, now: now) {
+                route.teardown()
+            }
             return
         }
         if route.matches(processIDs: ids, outputUID: preferred, sampleRate: sampleRate) {
@@ -419,6 +438,18 @@ final class AudioEngine: @unchecked Sendable {
         }
     }
 
+    private func syncProcessWatches(_ processes: Set<AudioObjectID>) {
+        guard processes != watchedProcesses else { return }
+        for (object, selector, block) in processListeners {
+            HAL.removeListener(object, selector, queue: queue, block: block)
+        }
+        processListeners.removeAll()
+        watchedProcesses = processes
+        for process in processes {
+            listen(process, kAudioProcessPropertyIsRunningOutput, into: &processListeners)
+        }
+    }
+
     private func teardownAll() {
         duckTimeout?.cancel()
         duckRelease?.cancel()
@@ -428,12 +459,14 @@ final class AudioEngine: @unchecked Sendable {
             route.teardown()
         }
         routes.removeAll()
-        for (object, selector, block) in listeners + deviceListeners {
+        for (object, selector, block) in listeners + deviceListeners + processListeners {
             HAL.removeListener(object, selector, queue: queue, block: block)
         }
         listeners.removeAll()
         deviceListeners.removeAll()
         watchedDevices.removeAll()
+        processListeners.removeAll()
+        watchedProcesses.removeAll()
     }
 
 }
