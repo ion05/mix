@@ -478,9 +478,16 @@ struct FooterBar: View {
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             Spacer()
+            #if DEBUG
+            // Debug builds are orange so they are not mistaken for the release build.
+            Text("Mix DEV")
+                .font(MixType.label)
+                .foregroundStyle(.orange)
+            #else
             Text("Mix")
                 .font(MixType.label)
                 .foregroundStyle(.secondary)
+            #endif
         }
         .padding(.horizontal, MixSpace.row)
         .padding(.top, MixSpace.section)
