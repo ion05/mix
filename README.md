@@ -41,6 +41,10 @@ per app, from a Control Center style panel in the menu bar.
   playing app is tapped, and restores volume on its own after 10 seconds if no
   unduck arrives. Call apps (Zoom, FaceTime, Discord, Teams, Slack, WhatsApp)
   are never ducked. Ducking is temporary and never saved.
+- **Lets go when idle.** A routed app that has been silent for 3 seconds gives
+  up its tap and the output device, so Bluetooth headphones with multipoint can
+  switch to your phone instead of thinking this Mac is still playing. It is
+  routed again the moment the app resumes.
 - **Falls back gracefully.** Unplug the device an app was pinned to and its
   audio moves to the system output, with the panel saying so in amber rather
   than pretending nothing happened.

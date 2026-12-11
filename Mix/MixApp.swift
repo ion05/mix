@@ -18,9 +18,15 @@ struct MixApp: App {
                     store.promptAudioIfNeeded()
                 }
         } label: {
-            Image(systemName: store.snapshot.systemMuted ? "speaker.slash" : "speaker.wave.2")
-                .font(MixType.menuBarExtra)
-                .frame(width: 22, height: 22)
+            HStack(spacing: 3) {
+                Image(systemName: store.snapshot.systemMuted ? "speaker.slash" : "speaker.wave.2")
+                    .font(MixType.menuBarExtra)
+                    .frame(width: 22, height: 22)
+                #if DEBUG
+                // Tells a local debug build apart from the installed release.
+                Text("DEV").font(.system(size: 9, weight: .heavy))
+                #endif
+            }
         }
         .menuBarExtraStyle(.window)
     }

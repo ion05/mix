@@ -37,6 +37,11 @@ struct Checks {
         route.duckHold = false
         precondition(!route.needsAudio)
 
+        let t = Date()
+        precondition(!TapRoute.shouldRelease(idleSince: nil, now: t))
+        precondition(!TapRoute.shouldRelease(idleSince: t, now: t.addingTimeInterval(1)))
+        precondition(TapRoute.shouldRelease(idleSince: t, now: t.addingTimeInterval(TapRoute.idleGraceSeconds)))
+
         precondition(MixIdentity.isCallApp("us.zoom.xos"))
         precondition(MixIdentity.isCallApp("com.apple.callservicesd"))
         precondition(!MixIdentity.isCallApp("com.spotify.client"))

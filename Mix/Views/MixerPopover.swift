@@ -125,8 +125,16 @@ struct MixerPopover: View {
         .padding(MixSpace.popover)
         .frame(width: MixMetrics.popoverWidth)
         .background(.ultraThinMaterial)
+        #if DEBUG
+        // Orange wash and orange controls mark a local debug build.
+        .background(Color.orange.opacity(0.22))
+        #endif
         .clipShape(RoundedRectangle(cornerRadius: MixMetrics.popoverRadius, style: .continuous))
+        #if DEBUG
+        .tint(.orange)
+        #else
         .tint(Color(nsColor: .controlAccentColor))
+        #endif
     }
 
     private var snapshot: MixerSnapshot {
@@ -470,9 +478,16 @@ struct FooterBar: View {
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             Spacer()
+            #if DEBUG
+            // Debug builds are orange so they are not mistaken for the release build.
+            Text("Mix DEV")
+                .font(MixType.label)
+                .foregroundStyle(.orange)
+            #else
             Text("Mix")
                 .font(MixType.label)
                 .foregroundStyle(.secondary)
+            #endif
         }
         .padding(.horizontal, MixSpace.row)
         .padding(.top, MixSpace.section)
