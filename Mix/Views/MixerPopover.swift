@@ -125,8 +125,16 @@ struct MixerPopover: View {
         .padding(MixSpace.popover)
         .frame(width: MixMetrics.popoverWidth)
         .background(.ultraThinMaterial)
+        #if DEBUG
+        // Orange wash and orange controls mark a local debug build.
+        .background(Color.orange.opacity(0.22))
+        #endif
         .clipShape(RoundedRectangle(cornerRadius: MixMetrics.popoverRadius, style: .continuous))
+        #if DEBUG
+        .tint(.orange)
+        #else
         .tint(Color(nsColor: .controlAccentColor))
+        #endif
     }
 
     private var snapshot: MixerSnapshot {
