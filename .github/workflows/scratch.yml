@@ -1,0 +1,12 @@
+name: scratch-check
+on: push
+jobs:
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: git fetch origin main:refs/remotes/origin/main
+      - run: /bin/bash --version | head -1; swiftc --version; sw_vers
+      - run: /bin/bash scripts/check.sh
