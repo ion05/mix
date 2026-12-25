@@ -79,7 +79,7 @@ Updates…* offers the official Mix.
 
 To release, raise Version and Build on the Mix target, then Archive,
 notarize and export Mix.app. Run `scripts/release.sh path/to/Mix.app`, and
-upload the DMG plus `build/release/Mix-<version>.zip` and `appcast.xml` to a
+upload the DMG plus `build/release/Mix.zip` and `appcast.xml` to a
 GitHub release tagged `v<version>`.
 
 Mix appears in the menu bar. It has no Dock icon and no windows.
@@ -166,8 +166,6 @@ user's accent colour, SF Pro only, no custom chrome.
   It pauses media once when it opens the mic and never again until it closes it.
 - **No test target.** `scripts/check.sh` runs a few checks on the ducking maths,
   the call-app filter and the dictation pause logic. Contributions welcome.
-- **No app icon yet.** The asset catalogue has the slots and no images. Mix has
-  no Dock icon, so this shows up only in Finder and System Settings.
 
 ## Contributing
 
