@@ -77,7 +77,6 @@ The limitations in `README.md` are the honest backlog:
 
 - **A test target.** There is none beyond `scripts/check.sh`. Even a few tests around `Processes.swift`
   owner resolution and `Devices.swift` classification would help.
-- **An app icon.** The asset catalogue has empty slots waiting.
 - **Browser renderer churn.** Chromium spawns and kills renderers as tabs open
   and close, which rebuilds the route and can glitch audio. Narrowing the tapped
   set is the likely fix.
