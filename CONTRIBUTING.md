@@ -69,7 +69,8 @@ Keep commits focused. One logical change per commit is easier to review and
 easier to revert.
 
 There is no CI yet, so run `scripts/check.sh`, then build and run before you
-open a pull request.
+open a pull request. Off a Mac, `scripts/check.sh` runs only the checks that
+don't need macOS and prints what it skipped.
 
 ## Good first issues
 
