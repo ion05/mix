@@ -43,6 +43,9 @@ final class MixerStore: ObservableObject {
                 await self?.refresh()
             }
         }
+        // Lets macOS batch the tick with other wakeups instead of waking the
+        // CPU on the exact second.
+        timer.tolerance = 0.25
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }
@@ -54,16 +57,21 @@ final class MixerStore: ObservableObject {
 
     func apply(_ command: MixCommand) {
         guard !isQuitting else { return }
-        Task { applySnapshot(await engine.apply(command)) }
+        // Always publish a command's result: a slider the engine refused to move
+        // must snap back, and an equal snapshot would leave the knob where it was dragged.
+        Task { applySnapshot(await engine.apply(command), force: true) }
     }
 
     func setSystemVolume(_ value: Float) {
         apply(.setSystemVolume(value))
     }
 
-    private func applySnapshot(_ snapshot: MixerSnapshot) {
+    private func applySnapshot(_ snapshot: MixerSnapshot, force: Bool = false) {
         guard !isQuitting else { return }
-        self.snapshot = snapshot
+        // The poll answers every second and usually nothing changed. Publishing
+        // an equal value would still re-render the menu bar label and popover,
+        // so only the poll skips it; commands pass force.
+        if force || snapshot != self.snapshot { self.snapshot = snapshot }
         showPermissionRepair = !snapshot.permissionGranted
             || snapshot.apps.contains { $0.error == "Could not route audio" }
     }
