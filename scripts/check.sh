@@ -48,6 +48,14 @@ hal_only() { # CONTRIBUTING.md: read CoreAudio properties through HAL
 }
 step "CoreAudio properties are read through HAL" hal_only
 
+linear_history() { # the repo rebase-merges, so a merge commit on a branch can't land cleanly
+    git rev-parse --verify -q origin/main >/dev/null || { echo "   origin/main not found, cannot compare"; return 0; }
+    local m
+    m=$(git rev-list --merges origin/main..HEAD)
+    [ -z "$m" ] || { echo "$m"; echo "   merge commits on this branch: rebase onto main instead of merging main in"; return 1; }
+}
+step "branch history is linear (no merge commits)" linear_history
+
 plists_valid() {
     command -v python3 >/dev/null || { echo "   python3 missing"; return 1; }
     python3 - <<'PY'
