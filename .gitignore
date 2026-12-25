@@ -17,5 +17,8 @@ xcuserdata/
 !.claude/settings.json
 !.claude/hooks/
 !.claude/skills/
+.env
+CLAUDE.local.md
+.mcp.json
 .conductor/
 .gstack/

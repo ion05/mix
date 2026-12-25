@@ -50,6 +50,8 @@ out, `HAL.flag` for boolean properties, `HAL.getArray` for lists. Do not call
 `AudioObjectGetPropertyData` directly. There is a comment in `HAL.swift`
 explaining the type-inference trap this exists to prevent; it is worth reading
 before you decide the wrapper is unnecessary ceremony.
+The one exception is the per-channel volume read in `Devices.swift`, which
+`HAL.get` can't express; `scripts/check.sh` exempts that file.
 
 **Never invent UI state.** The popover shows what is actually happening. No
 placeholder rows, no example apps, no fabricated devices. A slider in this app

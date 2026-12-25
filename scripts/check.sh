@@ -7,7 +7,9 @@
 # checks that don't need macOS and says plainly which checks it skipped. A skip
 # is not a pass: read the SKIPPED lines.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "not inside a git work tree"; exit 1; }
+[ -d Mix ] || { echo "Mix/ not found: run from a full checkout"; exit 1; }
 
 failed=()
 skipped=()
@@ -34,8 +36,9 @@ step "shell scripts parse (bash -n)" shell_syntax
 spdx_headers() { # CONTRIBUTING.md: new source files need the SPDX header
     local f rc=0
     while IFS= read -r f; do
+        [ -e "$f" ] || continue # tracked but deleted in the work tree
         head -3 "$f" | grep -q 'SPDX-License-Identifier: GPL-3.0-or-later' || { echo "   missing SPDX header: $f"; rc=1; }
-    done < <(git ls-files '*.swift' '*.sh')
+    done < <(git ls-files -co --exclude-standard '*.swift' '*.sh') # includes new, un-added files
     return $rc
 }
 step "SPDX header on every Swift and shell file" spdx_headers
@@ -43,18 +46,23 @@ step "SPDX header on every Swift and shell file" spdx_headers
 hal_only() { # CONTRIBUTING.md: read CoreAudio properties through HAL
     # Devices.swift reads one volume per channel, which HAL.get can't express.
     local hits
-    hits=$(grep -rn 'AudioObjectGetPropertyData(' Mix --include='*.swift' | grep -v 'Mix/Engine/HAL.swift' | grep -v 'Mix/Engine/Devices.swift' || true)
+    hits=$(grep -rnE 'AudioObjectGetPropertyData\b' Mix --include='*.swift' | grep -v 'Mix/Engine/HAL.swift' | grep -v 'Mix/Engine/Devices.swift' || true)
     [ -z "$hits" ] || { echo "$hits"; echo "   call HAL.get / HAL.flag / HAL.getArray instead"; return 1; }
 }
 step "CoreAudio properties are read through HAL" hal_only
 
 linear_history() { # the repo rebase-merges, so a merge commit on a branch can't land cleanly
-    git rev-parse --verify -q origin/main >/dev/null || { echo "   origin/main not found, cannot compare"; return 0; }
     local m
-    m=$(git rev-list --merges origin/main..HEAD)
+    m=$(git rev-list --merges origin/main..HEAD) || return 1
     [ -z "$m" ] || { echo "$m"; echo "   merge commits on this branch: rebase onto main instead of merging main in"; return 1; }
 }
-step "branch history is linear (no merge commits)" linear_history
+if ! git rev-parse --verify -q origin/main >/dev/null; then
+    skipped+=("linear history: origin/main not found (git fetch origin main), so merge commits were NOT checked")
+elif [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+    skipped+=("linear history: shallow clone, so merge commits were NOT reliably checked")
+else
+    step "branch history is linear (no merge commits)" linear_history
+fi
 
 plists_valid() {
     command -v python3 >/dev/null || { echo "   python3 missing"; return 1; }
@@ -73,21 +81,22 @@ step "Info.plist and entitlements are valid" plists_valid
 
 json_valid() {
     command -v jq >/dev/null || { echo "   jq missing"; return 1; }
-    jq empty .claude/settings.json
+    jq -e 'type == "object"' .claude/settings.json >/dev/null
 }
 step ".claude/settings.json is valid JSON" json_valid
 
 # --- Checks that need a Mac ---------------------------------------------------
 
-if command -v swiftc >/dev/null && [ "$(uname -s)" = "Darwin" ]; then
-    out=$(mktemp -d)
+if [ "$(uname -s)" = "Darwin" ]; then
+    # On a Mac a missing swiftc must fail the step, not skip it.
+    out=$(mktemp -d) || exit 1
     trap 'rm -rf "$out"' EXIT
     engine_checks() {
         swiftc -swift-version 5 -parse-as-library Mix/Models.swift Mix/Engine/*.swift scripts/Checks.swift -o "$out/checks" && "$out/checks"
     }
     step "engine checks (scripts/Checks.swift)" engine_checks
 else
-    skipped+=("engine checks (scripts/Checks.swift): needs macOS and swiftc, so the ducking maths, call-app filter and dictation pause logic were NOT run")
+    skipped+=("engine checks (scripts/Checks.swift): needs macOS and swiftc, so the ducking maths, call-app filter, dictation pause logic and idle-release checks were NOT run")
 fi
 skipped+=("xcodebuild build, running the app, audio routing: needs a Mac with a signed-in Apple ID, never run by this script")
 
