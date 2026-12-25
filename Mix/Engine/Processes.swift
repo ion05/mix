@@ -34,8 +34,10 @@ enum ProcessCatalog {
             let pid: pid_t = (try? HAL.get(pid_t.self, objectID, kAudioProcessPropertyPID)) ?? 0
             guard pid > 0 else { return nil }
             live.insert(pid)
-            let reported = (try? HAL.getCFString(objectID, kAudioProcessPropertyBundleID)) ?? ""
-            let bundleID = owningBundleID(pid: pid) ?? reported
+            // CoreAudio's own bundle id is only read when the owner is unknown.
+            let bundleID = owningBundleID(pid: pid)
+                ?? (try? HAL.getCFString(objectID, kAudioProcessPropertyBundleID))
+                ?? ""
             guard !bundleID.isEmpty, !ignoredBundleIDs.contains(bundleID) else { return nil }
             let playing = HAL.flag(objectID, kAudioProcessPropertyIsRunningOutput)
             let recording = HAL.flag(objectID, kAudioProcessPropertyIsRunningInput)
