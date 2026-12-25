@@ -13,7 +13,9 @@ xcuserdata/
 # Editors and agent tooling
 .vscode/
 .idea/
-.claude/
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+!.claude/skills/
 .conductor/
 .gstack/
-CLAUDE.md
