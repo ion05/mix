@@ -7,3 +7,6 @@
 - Never quit or modify /Applications/Mix.app; only open or close the Debug build by its path.
 - The cloud can't compile Swift, so say new Swift code is unbuilt and don't add throwaway CI workflows to compile it.
 - Notarize through Xcode's signed-in Apple account; never ask for or handle an Apple password.
+
+## Design decisions
+While implementing something, keep a running list of the taste and design decisions you run into that weren't in my prompt. Output them for me at the end, along with the other options you considered for each one.
